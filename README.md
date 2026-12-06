@@ -1,7 +1,47 @@
-# Opinómetro
+# Opinómetro + Agente IA (proyecto final individual)
 
-Aplicación web para clasificar el sentimiento de reseñas de hoteles en español
-y explorar el recorrido NLP. Proyecto de Tópicos y Programación Avanzada.
+Aplicación web para clasificar el sentimiento de reseñas de hoteles en español,
+ahora con un **agente de IA** que usa ese clasificador como herramienta.
+Proyecto final individual de Tópicos y Programación Avanzada.
+
+**Versión del proyecto base:** etiqueta `base-parcial1` = commit `a687f36` de la
+rama `anghy` del repositorio grupal del primer parcial
+(github.com/keny123x/proyecto_nlp_cascada). Todo lo posterior a esa etiqueta es
+trabajo individual: `git log base-parcial1..HEAD`.
+
+## El agente: asistente de respuesta a reseñas
+
+**Caso de uso.** El encargado de un hotel pega la reseña de un huésped. El agente
+consulta el clasificador del primer parcial y entrega un resultado verificable:
+sentimiento y probabilidad reales del modelo, aspectos mencionados y un borrador
+de respuesta para el huésped. También resume lotes de reseñas y responde
+preguntas sobre la precisión del modelo. Si falta la reseña, la pide; si la
+solicitud no es de su dominio, la rechaza.
+
+```text
+mensaje ─► validación ─► ROUTER (LLM rápido, salida estructurada)
+                           ├─ resena ─► especialista ─tool use─► clasificar_resena ─► API :8000 /predict
+                           │              └─► compuerta (prob < 0.6 = ambigua) ─► LLM: aspectos ─► LLM: borrador
+                           ├─ lote ───► especialista ─tool use─► clasificar_lote ──► API :8000 /predict/lote
+                           ├─ metricas ► especialista ─tool use─► consultar_metricas ► API :8000 /metrics
+                           ├─ falta_informacion ─► pregunta al usuario
+                           └─ fuera_de_alcance ─► rechazo
+               traza JSONL: ruta, decisiones del LLM, herramientas, resultados, errores
+```
+
+| Patrón | Dónde interviene |
+|---|---|
+| Router y especialistas | `agente/llm.py` (`enrutar`) y `AgenteResenas.atender` en `agente/agente.py` |
+| Tool use | `agente/herramientas.py` y `AgenteResenas._bucle_herramientas` |
+| Prompt chaining | `AgenteResenas._ruta_resena`: clasificador → compuerta → aspectos → borrador |
+
+**Límites.** Mensaje de hasta 6000 caracteres; los argumentos de las
+herramientas se validan con las mismas reglas que la API; cada ruta solo ve sus
+herramientas; como máximo 4 llamadas a herramientas y 4 vueltas del LLM por
+ejecución. Con confianza del router menor que 0.6 el agente pide aclaración.
+
+**Registro.** Cada ejecución guarda `agente/trazas/<run_id>.jsonl` y la devuelve
+en la respuesta; el panel «Asistente» la muestra paso a paso.
 
 ## Instalación en Windows
 
@@ -18,9 +58,21 @@ $env:NLTK_DATA = Join-Path (Get-Location) '.venv\nltk_data'
 El modelo y las métricas se incluyen en `src/models/`. No hace falta reentrenar
 para usar la aplicación. El frontend no requiere Node.js ni instalación de npm.
 
+### Credenciales del modelo de lenguaje
+
+El agente usa el SDK oficial de Anthropic (`claude-opus-5-5` para decidir y
+redactar, `claude-haiku-5-5` para enrutar y extraer aspectos). Iniciar sesión
+con `ant auth login` o definir la clave en la terminal del agente:
+
+```powershell
+$env:ANTHROPIC_API_KEY = 'sk-ant-...'
+```
+
+Otras variables opcionales: `agente/.env.example`.
+
 ## Iniciar la aplicación
 
-Abrir dos terminales PowerShell en la raíz. Mantener ambas abiertas:
+Abrir tres terminales PowerShell en la raíz. Mantenerlas abiertas:
 
 ```powershell
 # Terminal 1: backend
@@ -28,11 +80,17 @@ Abrir dos terminales PowerShell en la raíz. Mantener ambas abiertas:
 ```
 
 ```powershell
-# Terminal 2: frontend
+# Terminal 2: agente (puerto 8001)
+.\iniciar.ps1 agente
+```
+
+```powershell
+# Terminal 3: frontend
 .\iniciar.ps1 frontend
 ```
 
-Abrir http://127.0.0.1:5173. FastAPI: http://127.0.0.1:8000/docs.
+Abrir http://127.0.0.1:5173 (sección «Asistente»). API: http://127.0.0.1:8000/docs.
+Agente: http://127.0.0.1:8001/docs.
 Ctrl+C detiene cada servidor.
 
 Si PowerShell no permite ejecutar scripts, usar estos comandos sin modificar
@@ -43,6 +101,9 @@ su política de ejecución:
 $env:NLTK_DATA = Join-Path (Get-Location) '.venv\nltk_data'
 .\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 # Terminal 2
+$env:NLTK_DATA = Join-Path (Get-Location) '.venv\nltk_data'
+.\.venv\Scripts\python.exe -m uvicorn agente.servidor:app --host 127.0.0.1 --port 8001
+# Terminal 3
 .\.venv\Scripts\python.exe -m http.server 5173 --bind 127.0.0.1 --directory frontend
 ```
 
@@ -71,6 +132,23 @@ El clasificador es binario: no tiene clase neutral ni mide intensidad emocional.
 Puede fallar con opiniones mixtas y otros dominios. La probabilidad de una reseña
 no es la exactitud general del modelo.
 
+## Pruebas y evidencias del agente
+
+`.\iniciar.ps1 tests` ejecuta las pruebas de la API y las del agente
+(`agente/test_agente.py`). Las del agente usan un LLM simulado y el clasificador
+real en memoria: cubren los cinco escenarios del enunciado, el tope de llamadas,
+herramientas no permitidas y la validación. No necesitan credenciales.
+
+Casos reproducibles con el LLM real (gastan créditos de la API):
+
+```powershell
+.\iniciar.ps1 casos        # casos 1 a 4, con la API y credenciales activas
+# Detener la API (terminal 1) y luego:
+.\iniciar.ps1 caso-caido   # caso 5: fallo del servicio de predicción
+```
+
+Las trazas y la tabla `docs/evidencias/resultados.md` quedan en `docs/evidencias/`.
+
 ## Pruebas y entrenamiento
 
 ```powershell
@@ -91,7 +169,8 @@ data/                 Dataset
 notebooks/            Análisis exploratorio
 src/nlp/              Preprocesamiento
 src/models/           Entrenamiento, pipeline y métricas
-api/                  FastAPI, validación y pruebas
+api/                  FastAPI, validación y pruebas (servicio original)
+agente/               Agente IA: router, herramientas, cadena, trazas y servidor :8001
 frontend/             HTML, CSS y JavaScript modular
 docs/                 Integración y guía de demostración
 iniciar.ps1           Inicio y pruebas en Windows
@@ -103,6 +182,7 @@ Si se cambia `MAX_CARACTERES` del backend, ajustar el límite del frontend (2000
 Google Fonts es opcional: sin conexión se usan fuentes locales alternativas.
 El modelo no depende de servicios de IA externos.
 
-Ver `docs/guia_demostracion.md` y `frontend/README.md`. El frontend y el ajuste
-de descarga de NLTK se desarrollaron con asistencia de IA (Codex); el equipo debe
-revisarlos, comprenderlos y declarar ese uso en el informe, según la consigna.
+Ver `docs/guia_demostracion.md` y `frontend/README.md`.
+
+**Uso de asistentes de IA.** Durante el desarrollo se usaron asistentes de
+inteligencia artificial (Codex y Claude) como apoyo complementario.
