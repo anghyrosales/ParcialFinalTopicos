@@ -5,12 +5,13 @@
   <meta name="description" content="Explora lo que expresan las reseñas de hoteles y descubre el recorrido de sus palabras.">
   <title>Opinómetro — Cada estancia cuenta una historia</title>
   <link rel="stylesheet" href="./src/styles.css">
+  <link rel="stylesheet" href="./src/assistant.css">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
 </head>
 <body>
 <noscript><p class="noscript">Activa JavaScript para conectar el analizador con la API y explorar los resultados.</p></noscript>
 <a class="skip" href="#analizar">Saltar al analizador</a>
-<header class="header"><a href="#inicio" class="brand"><span class="brand-icon">o<span></span></span>opinómetro</a><nav aria-label="Principal"><a href="#analizar">Analizar</a><a href="#laboratorio">El proceso</a><a href="#metricas">El modelo</a></nav><a class="header-cta" href="#analizar">Pruébalo <span>↗</span></a></header>
+<header class="header"><a href="#inicio" class="brand"><span class="brand-icon">o<span></span></span>opinómetro</a><nav aria-label="Principal"><a href="#analizar">Analizar</a><a href="#asistente">Asistente</a><a href="#laboratorio">El proceso</a><a href="#metricas">El modelo</a></nav><a class="header-cta" href="#analizar">Pruébalo <span>↗</span></a></header>
 <main>
 <section class="hero" id="inicio">
   <div class="hero-copy"><p class="eyebrow"><span class="signal"></span> PALABRAS QUE DICEN MÁS · NLP EN ESPAÑOL</p><h1>Cada estancia<br>cuenta una<br><em>historia.</em><span class="asterisk">✳</span></h1><p class="intro">Una habitación increíble. Una atención que decepciona.<br>Descubre el sentimiento detrás de cada reseña<br class="desktop"> y sigue el viaje de sus palabras.</p><a class="button primary" href="#analizar">Descubrir una opinión <span>↗</span></a><span class="hero-note">Sin cuentas. Solo palabras y un poco de ciencia.</span></div>
@@ -39,6 +40,15 @@
     <aside class="result-card" aria-labelledby="result-title"><div class="card-top"><span>LA LECTURA DEL MODELO</span><span class="sample-badge">Sin analizar</span></div><div class="result-symbol" aria-hidden="true">↗</div><h3 id="result-title">Tu opinión empieza aquí.</h3><p class="result-description">Escribe una reseña y pulsa Analizar reseña para conocer el resultado.</p><div class="result-value"><span>Esperando una reseña</span><strong>—</strong></div><div class="probability-track"><span></span></div><div class="probability-legend"><span><i></i> Positivo —</span><span><i></i> Negativo —</span></div><p class="result-footnote">La probabilidad estima una clase; no mide la intensidad de la emoción.</p></aside>
   </div>
 </section>
+<section class="assistant section" id="asistente" aria-labelledby="assistant-title">
+  <div class="section-heading"><div><p class="eyebrow">AGENTE IA · RESPUESTA A RESEÑAS</p><h2 id="assistant-title">Tu asistente.<br><em>Del sentimiento a la respuesta.</em></h2></div><p>Pega la reseña de un huésped, varias reseñas<br>o una pregunta sobre el modelo.</p></div>
+  <div class="assistant-grid">
+    <div class="input-card"><label for="assistant-input">Solicitud para el asistente</label><textarea id="assistant-input" lang="es" maxlength="6000" placeholder="Respóndele a este huésped: «La habitación estaba sucia y nadie de recepción nos ayudó.»"></textarea><div class="input-meta"><span id="assistant-status">COMPROBANDO EL AGENTE…</span><span id="assistant-counter">0 / 6000</span></div>
+      <div class="examples"><span>Casos de prueba:</span><button data-case="valida">Reseña para responder ↗</button><button data-case="lote">Varias reseñas ↗</button><button data-case="metricas">Pregunta sobre el modelo ↗</button><button data-case="incompleta">Solicitud incompleta ↗</button><button data-case="fuera">Fuera de alcance ↗</button></div>
+      <div class="input-actions"><button id="assistant-clear" class="text-button">Limpiar</button><button class="button primary" id="assistant-send">Enviar al asistente <span>↗</span></button></div><p id="assistant-message" class="form-message" role="status">El agente decide la ruta y usa el clasificador real como herramienta.</p></div>
+    <aside class="assistant-card" aria-live="polite"><div class="card-top"><span>RESPUESTA DEL AGENTE</span><span id="assistant-route" class="assistant-badge">Sin solicitud</span></div><div id="assistant-answer" class="assistant-answer">La respuesta aparecerá aquí.</div><details class="assistant-trace"><summary>Registro de ejecución <span id="assistant-run"></span></summary><ol id="assistant-trace"></ol></details></aside>
+  </div>
+</section>
 <section class="lab section" id="laboratorio"><div class="section-heading"><div><p class="eyebrow">02 / DETRÁS DEL RESULTADO</p><h2>Un pequeño viaje.<br><em>Palabra por palabra.</em></h2></div><p>Abre cada etapa y descubre cómo<br>el texto se prepara para el modelo.</p></div><div class="lab-layout"><div class="step-list" role="tablist" aria-label="Etapas del procesamiento"><button role="tab" aria-selected="true" class="step active" data-step="0" aria-controls="step-content"><span>01</span><div>Normalizar<small>Dejar lo esencial</small></div><i>↗</i></button><button role="tab" aria-selected="false" class="step" data-step="1" aria-controls="step-content"><span>02</span><div>Tokenizar<small>Separar las palabras</small></div><i>↗</i></button><button role="tab" aria-selected="false" class="step" data-step="2" aria-controls="step-content"><span>03</span><div>Filtrar<small>Conservar lo que importa</small></div><i>↗</i></button><button role="tab" aria-selected="false" class="step" data-step="3" aria-controls="step-content"><span>04</span><div>Encontrar raíces<small>Reducir las variantes</small></div><i>↗</i></button></div><div class="step-panel" id="step-content" role="tabpanel" tabindex="0"><div class="card-top"><span id="step-label">01 / NORMALIZACIÓN</span><span>ESPERANDO RESEÑA</span></div><div id="step-body"></div><div class="lab-controls"><span>Sin análisis activo.</span><button id="next-step" aria-label="Siguiente etapa">→</button></div></div></div></section>
 <section class="metrics section" id="metricas"><div class="section-heading"><div><p class="eyebrow">03 / LA CIENCIA DETRÁS</p><h2>Menos magia.<br><em>Más evidencia.</em></h2></div><p>Regresión Logística + TF-IDF.<br>Entrenado con reseñas de hoteles en español.</p></div><div class="metric-grid"></div><p class="metrics-note" role="status">Consultando métricas de la API…</p></section>
 <section class="closing" id="cierre" aria-labelledby="closing-title">
@@ -49,4 +59,5 @@
 </section>
 </main><footer><a class="brand" href="#inicio">opinómetro</a><span>PROYECTO INTEGRADOR · TÓPICOS Y PROGRAMACIÓN AVANZADA</span><a href="#inicio">Volver arriba ↑</a></footer>
 <script type="module" src="./src/main.js"></script>
+<script type="module" src="./src/components/assistant.js"></script>
 </body></html>
