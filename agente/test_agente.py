@@ -40,6 +40,10 @@ class LLMSimulado:
             return RespuestaLLM('', llamadas, [{'type': 'text', 'text': '...'}], 'tool_use', 'simulado')
         return RespuestaLLM(self.texto_final, [], [], 'end_turn', 'simulado')
 
+    @staticmethod
+    def mensajes_de_resultados(r, resultados):
+        return [{'role': 'assistant', 'content': r.texto}, {'role': 'user', 'content': resultados}]
+
     def extraer_aspectos(self, resena, sentimiento):
         self.recibido['sentimiento_eslabon2'] = sentimiento
         return Aspectos(positivos=[], negativos=['limpieza', 'aire acondicionado', 'recepción'],
@@ -177,3 +181,53 @@ def test_argumentos_invalidos_no_llegan_al_servicio(servicio_real, tmp_path):
 def test_mensaje_invalido(servicio_real, tmp_path, mensaje):
     salida = crear(LLMSimulado(ruta('resena')), servicio_real, tmp_path).atender(mensaje)
     assert salida['estado'] == 'entrada_invalida'
+
+
+# ---------- Cliente de Ollama con un servidor simulado (formato real de /api/chat) ----------
+class OllamaFalso:
+    def __init__(self, intencion='resena'):
+        self.intencion = intencion
+        self.peticiones = []
+
+    def post(self, url, json=None, timeout=None):
+        import json as _json
+        self.peticiones.append(json)
+        assert url.endswith('/api/chat') and json['stream'] is False
+        esquema = (json.get('format') or {}).get('title')
+        if esquema == 'Ruta':
+            contenido = _json.dumps({'intencion': self.intencion, 'confianza': 0.9, 'motivo': 'prueba',
+                                     'resenas': [RESENA_NEG], 'pregunta_aclaratoria': None})
+            mensaje = {'role': 'assistant', 'content': contenido}
+        elif esquema == 'Aspectos':
+            mensaje = {'role': 'assistant', 'content': _json.dumps(
+                {'positivos': [], 'negativos': ['limpieza'], 'resumen': 'Queja por limpieza.'})}
+        elif json.get('tools') and not any(m['role'] == 'tool' for m in json['messages']):
+            mensaje = {'role': 'assistant', 'content': '', 'tool_calls': [
+                {'function': {'name': 'clasificar_resena', 'arguments': {'texto': RESENA_NEG}}}]}
+        elif json.get('tools'):
+            mensaje = {'role': 'assistant', 'content': 'listo'}
+        else:
+            mensaje = {'role': 'assistant', 'content': 'Lamentamos lo ocurrido con la limpieza...'}
+        return httpx.Response(200, json={'message': mensaje}, request=httpx.Request('POST', url))
+
+
+def test_cliente_ollama_flujo_completo(servicio_real, tmp_path, monkeypatch):
+    from agente.llm import ClienteOllama
+    falso = OllamaFalso()
+    llm = ClienteOllama(modelo='qwen3:8b', url='http://ollama')
+    monkeypatch.setattr(llm.httpx, 'post', falso.post)
+    salida = crear(llm, servicio_real, tmp_path).atender(f'Respóndele: {RESENA_NEG}')
+    assert salida['estado'] == 'completado'
+    assert salida['resultado']['sentimiento'] == api_main.clasificar(RESENA_NEG)['sentimiento']
+    # El resultado de la herramienta vuelve al modelo como mensaje role=tool
+    segunda = [p for p in falso.peticiones if p.get('tools')][1]
+    assert segunda['messages'][-1]['role'] == 'tool'
+    assert segunda['messages'][-1]['tool_name'] == 'clasificar_resena'
+    assert segunda['tools'][0]['function']['name'] == 'clasificar_resena'
+
+
+def test_ollama_apagado_respuesta_clara(servicio_real, tmp_path):
+    from agente.llm import ClienteOllama
+    llm = ClienteOllama(url='http://127.0.0.1:9', timeout=2)
+    salida = crear(llm, servicio_real, tmp_path).atender(RESENA_NEG)
+    assert salida['estado'] == 'error_llm' and 'Ollama' in salida['respuesta']

@@ -6,7 +6,13 @@ BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 URL_SERVICIO_PREDICCION = os.getenv('URL_SERVICIO_PREDICCION', 'http://127.0.0.1:8000').rstrip('/')
 TIMEOUT_SERVICIO_S = float(os.getenv('TIMEOUT_SERVICIO_S', '10'))
 
-# Modelos de lenguaje: uno principal (decide herramientas y redacta) y uno rápido (enruta y extrae)
+# Proveedor del modelo de lenguaje: 'ollama' (local y gratuito, por defecto) o 'anthropic' (API de pago)
+LLM_PROVEEDOR = os.getenv('LLM_PROVEEDOR', 'ollama').lower()
+OLLAMA_URL = os.getenv('OLLAMA_URL', 'http://127.0.0.1:11434').rstrip('/')
+OLLAMA_MODELO = os.getenv('OLLAMA_MODELO', 'qwen3:8b')
+TIMEOUT_LLM_S = float(os.getenv('TIMEOUT_LLM_S', '180'))
+
+# Solo con LLM_PROVEEDOR=anthropic: uno principal (decide y redacta) y uno rápido (enruta y extrae)
 MODELO_PRINCIPAL = os.getenv('MODELO_PRINCIPAL', 'claude-opus-5-5')
 MODELO_RAPIDO = os.getenv('MODELO_RAPIDO', 'claude-haiku-5-5')
 

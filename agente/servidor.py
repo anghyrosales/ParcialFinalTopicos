@@ -2,14 +2,16 @@
 import os
 import sys
 
+import httpx
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from agente.agente import AgenteResenas
-from agente.config import (MAX_CARACTERES_MENSAJE, MAX_LLAMADAS_HERRAMIENTAS, MODELO_PRINCIPAL, MODELO_RAPIDO,
-                           ORIGENES_PERMITIDOS, URL_SERVICIO_PREDICCION)
+from agente.config import (LLM_PROVEEDOR, MAX_CARACTERES_MENSAJE, MAX_LLAMADAS_HERRAMIENTAS, MODELO_PRINCIPAL,
+                           MODELO_RAPIDO, OLLAMA_MODELO, OLLAMA_URL, ORIGENES_PERMITIDOS, URL_SERVICIO_PREDICCION)
 from agente.herramientas import ClienteServicio, ErrorServicio
 from agente.traza import leer_traza
 
@@ -26,8 +28,8 @@ def obtener_agente() -> AgenteResenas:
     """Crea el agente al primer uso, para que el servidor arranque aunque falten credenciales."""
     global _agente
     if _agente is None:
-        from agente.llm import ClienteLLM
-        _agente = AgenteResenas(ClienteLLM(), ClienteServicio())
+        from agente.llm import crear_cliente_llm
+        _agente = AgenteResenas(crear_cliente_llm(), ClienteServicio())
     return _agente
 
 
@@ -43,13 +45,21 @@ def status():
         servicio_ok = True
     except ErrorServicio as e:
         servicio, servicio_ok = {'detalle': str(e)}, False
-    credenciales = bool(os.getenv('ANTHROPIC_API_KEY') or os.getenv('ANTHROPIC_AUTH_TOKEN')
-                        or os.getenv('ANTHROPIC_PROFILE'))
+    if LLM_PROVEEDOR == 'ollama':
+        llm = {'proveedor': 'ollama', 'url': OLLAMA_URL, 'modelo': OLLAMA_MODELO}
+        try:
+            modelos = [m['name'] for m in httpx.get(f'{OLLAMA_URL}/api/tags', timeout=3).json().get('models', [])]
+            llm.update(disponible=True, modelo_descargado=OLLAMA_MODELO in modelos
+                       or f'{OLLAMA_MODELO}:latest' in modelos)
+        except (httpx.HTTPError, ValueError):
+            llm.update(disponible=False, modelo_descargado=False)
+    else:
+        llm = {'proveedor': LLM_PROVEEDOR, 'modelo_principal': MODELO_PRINCIPAL, 'modelo_rapido': MODELO_RAPIDO,
+               'disponible': bool(os.getenv('ANTHROPIC_API_KEY') or os.getenv('ANTHROPIC_PROFILE'))}
     return {
         'estado': 'ok',
         'servicio_prediccion': {'url': URL_SERVICIO_PREDICCION, 'disponible': servicio_ok, **servicio},
-        'llm': {'modelo_principal': MODELO_PRINCIPAL, 'modelo_rapido': MODELO_RAPIDO,
-                'credenciales_en_entorno': credenciales},
+        'llm': llm,
         'limites': {'max_caracteres': MAX_CARACTERES_MENSAJE, 'max_llamadas_herramientas': MAX_LLAMADAS_HERRAMIENTAS},
     }
 

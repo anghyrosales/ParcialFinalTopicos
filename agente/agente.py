@@ -9,6 +9,7 @@ from agente.config import (DIR_TRAZAS, MAX_CARACTERES_MENSAJE, MAX_VUELTAS_LLM, 
                            UMBRAL_PROBABILIDAD_AMBIGUA)
 from agente.herramientas import (ClienteServicio, ErrorServicio, LimiteHerramientas, RegistroHerramientas,
                                  crear_herramientas)
+from agente.llm import LLMError
 from agente.traza import Traza
 
 
@@ -95,7 +96,12 @@ class AgenteResenas:
             traza.registrar('error', origen='limite', detalle=str(e))
             salida.update(estado='limite_alcanzado',
                           respuesta='La solicitud necesitó más pasos de los permitidos. Intenta con un pedido más concreto.')
-        except Exception as e:  # errores del LLM (credenciales, red, rechazo) u otros inesperados
+        except LLMError as e:
+            traza.registrar('error', origen='llm', detalle=str(e))
+            salida.update(estado='error_llm',
+                          respuesta='No pude contactar al modelo de lenguaje. Verifica que Ollama esté en ejecución '
+                                    'con el modelo configurado e inténtalo de nuevo.')
+        except Exception as e:  # credenciales, red u otros errores inesperados
             traza.registrar('error', origen='agente', excepcion=type(e).__name__, detalle=str(e))
             salida.update(estado='error_agente',
                           respuesta='El asistente no pudo completar la solicitud. Revisa la configuración del modelo de lenguaje.')
@@ -120,12 +126,9 @@ class AgenteResenas:
                             herramientas=[ll.nombre for ll in r.llamadas], texto=r.texto[:500])
             if not r.llamadas:
                 return r.texto, observaciones
-            mensajes.append({'role': 'assistant', 'content': r.contenido})
-            resultados = []
-            for ll in r.llamadas:
-                resultados.append(self._ejecutar(ll.id, ll.nombre, ll.entrada, permitidas, registro, traza,
-                                                 observaciones))
-            mensajes.append({'role': 'user', 'content': resultados})
+            resultados = [self._ejecutar(ll.id, ll.nombre, ll.entrada, permitidas, registro, traza, observaciones)
+                          for ll in r.llamadas]
+            mensajes.extend(self.llm.mensajes_de_resultados(r, resultados))
         raise LimiteHerramientas(f'El modelo no terminó en {MAX_VUELTAS_LLM} vueltas.')
 
     def _ejecutar(self, id_llamada, nombre, entrada, permitidas, registro, traza, observaciones) -> dict:
@@ -137,11 +140,11 @@ class AgenteResenas:
             raise
         except (ValueError, LimiteHerramientas) as e:
             traza.registrar('herramienta', nombre=nombre, argumentos=entrada, ok=False, error=str(e))
-            return {'type': 'tool_result', 'tool_use_id': id_llamada, 'is_error': True, 'content': str(e)}
+            return {'id': id_llamada, 'nombre': nombre, 'error': True, 'contenido': str(e)}
         traza.registrar('herramienta', nombre=nombre, argumentos=entrada, ok=True, resultado=resultado)
         observaciones[nombre] = resultado
-        return {'type': 'tool_result', 'tool_use_id': id_llamada,
-                'content': json.dumps(resultado, ensure_ascii=False)}
+        return {'id': id_llamada, 'nombre': nombre, 'error': False,
+                'contenido': json.dumps(resultado, ensure_ascii=False)}
 
     # ------------------------------------------------------------------ especialistas
     def _ruta_resena(self, mensaje, ruta, registro, traza) -> dict:

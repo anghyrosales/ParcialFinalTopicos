@@ -1,6 +1,6 @@
 """Ejecuta los casos de prueba reproducibles contra los servicios reales y guarda las evidencias.
 
-Requisitos: API de predicción en el puerto 8000 (salvo el caso 5), credenciales de Anthropic.
+Requisitos: API de predicción en el puerto 8000 (salvo el caso 5) y Ollama en ejecución.
 Uso:
     python -m agente.casos_demo            # casos 1 a 4 (la API debe estar encendida)
     python -m agente.casos_demo --caido    # caso 5 (apagar antes la API del puerto 8000)
@@ -16,7 +16,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from agente.agente import AgenteResenas
 from agente.config import BASE_DIR
 from agente.herramientas import ClienteServicio
-from agente.llm import ClienteLLM
+from agente.llm import crear_cliente_llm
 
 DIR_EVIDENCIAS = os.path.join(BASE_DIR, 'docs', 'evidencias')
 
@@ -41,7 +41,7 @@ def main():
     p.add_argument('--caido', action='store_true', help='ejecuta solo el caso 5 (API de predicción apagada)')
     args = p.parse_args()
     os.makedirs(DIR_EVIDENCIAS, exist_ok=True)
-    agente = AgenteResenas(ClienteLLM(), ClienteServicio())
+    agente = AgenteResenas(crear_cliente_llm(), ClienteServicio())
     casos = [CASO_CAIDO] if args.caido else CASOS
     tabla = os.path.join(DIR_EVIDENCIAS, 'resultados.md')
     nueva = not os.path.exists(tabla)

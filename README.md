@@ -58,17 +58,26 @@ $env:NLTK_DATA = Join-Path (Get-Location) '.venv\nltk_data'
 El modelo y las métricas se incluyen en `src/models/`. No hace falta reentrenar
 para usar la aplicación. El frontend no requiere Node.js ni instalación de npm.
 
-### Credenciales del modelo de lenguaje
+### Modelo de lenguaje: Ollama (gratuito, local)
 
-El agente usa el SDK oficial de Anthropic (`claude-opus-5-5` para decidir y
-redactar, `claude-haiku-5-5` para enrutar y extraer aspectos). Iniciar sesión
-con `ant auth login` o definir la clave en la terminal del agente:
+El agente usa por defecto un modelo de lenguaje que corre en la propia PC con
+[Ollama](https://ollama.com). No requiere clave ni pagos y funciona sin internet
+una vez descargado el modelo.
+
+1. Descargar e instalar Ollama para Windows desde https://ollama.com/download.
+   Queda ejecutándose en segundo plano (ícono junto al reloj).
+2. En PowerShell, descargar el modelo (unos 5 GB, solo la primera vez):
 
 ```powershell
-$env:ANTHROPIC_API_KEY = 'sk-ant-...'
+ollama pull qwen3:8b
 ```
 
-Otras variables opcionales: `agente/.env.example`.
+Con poca memoria (menos de 16 GB de RAM) se puede usar uno más liviano:
+`ollama pull qwen3:4b` y, en la terminal del agente, `$env:OLLAMA_MODELO = 'qwen3:4b'`.
+
+Opcional: para usar la API de Anthropic (de pago) en lugar de Ollama, definir
+`$env:LLM_PROVEEDOR = 'anthropic'` y `$env:ANTHROPIC_API_KEY` en la terminal
+del agente. Otras variables: `agente/.env.example`.
 
 ## Iniciar la aplicación
 
@@ -137,12 +146,13 @@ no es la exactitud general del modelo.
 `.\iniciar.ps1 tests` ejecuta las pruebas de la API y las del agente
 (`agente/test_agente.py`). Las del agente usan un LLM simulado y el clasificador
 real en memoria: cubren los cinco escenarios del enunciado, el tope de llamadas,
-herramientas no permitidas y la validación. No necesitan credenciales.
+herramientas no permitidas, la validación y el formato de mensajes de Ollama.
+No necesitan Ollama encendido.
 
-Casos reproducibles con el LLM real (gastan créditos de la API):
+Casos reproducibles con el LLM real (requieren Ollama en ejecución):
 
 ```powershell
-.\iniciar.ps1 casos        # casos 1 a 4, con la API y credenciales activas
+.\iniciar.ps1 casos        # casos 1 a 4, con la API y Ollama activos
 # Detener la API (terminal 1) y luego:
 .\iniciar.ps1 caso-caido   # caso 5: fallo del servicio de predicción
 ```

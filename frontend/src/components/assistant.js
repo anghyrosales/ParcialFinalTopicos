@@ -50,7 +50,7 @@ async function enviar() {
   $('#assistant-send').disabled = true;
   $('#assistant-message').textContent = 'El agente está trabajando…';
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 90000);
+  const timeout = setTimeout(() => controller.abort(), 300000); // un modelo local puede tardar
   try {
     const res = await fetch(`${AGENTE_URL}/agente`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({mensaje}), signal: controller.signal});
     const datos = await res.json();
@@ -71,7 +71,10 @@ async function comprobar() {
   try {
     const res = await fetch(`${AGENTE_URL}/agente/status`);
     const datos = await res.json();
-    $('#assistant-status').textContent = datos.servicio_prediccion.disponible ? 'AGENTE Y CLASIFICADOR CONECTADOS' : 'AGENTE CONECTADO · CLASIFICADOR NO DISPONIBLE';
+    const partes = [datos.servicio_prediccion.disponible ? 'CLASIFICADOR OK' : 'CLASIFICADOR NO DISPONIBLE'];
+    if (datos.llm.proveedor === 'ollama') partes.push(!datos.llm.disponible ? 'OLLAMA APAGADO' : datos.llm.modelo_descargado ? `OLLAMA ${datos.llm.modelo.toUpperCase()}` : `FALTA DESCARGAR ${datos.llm.modelo.toUpperCase()}`);
+    else partes.push(`LLM ${datos.llm.proveedor.toUpperCase()}`);
+    $('#assistant-status').textContent = partes.join(' · ');
   } catch {
     $('#assistant-status').textContent = 'AGENTE NO INICIADO (PUERTO 8001)';
   }
