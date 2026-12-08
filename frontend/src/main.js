@@ -2,7 +2,7 @@ import {initBatch, batchTexts, validateBatch, resetBatch, renderBatch} from './c
 import {initMetrics} from './components/metrics.js';
 import {initExperience} from './animations/experience.js';
 import {getStatus, predict, predictBatch} from './services/api.js';
-import {resetResult, renderResult} from './components/result.js';
+import {resetResult, renderResult} from './components/result.js?v=20261208b';
 import {initLaboratory, resetLaboratory, setLaboratory, markLaboratoryEdited} from './components/laboratory.js';
 const $ = (selector) => document.querySelector(selector);
 let busy = false;
