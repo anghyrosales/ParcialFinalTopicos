@@ -43,8 +43,28 @@ En la ruta «resena», si la probabilidad del clasificador es menor que 0.6
 (`UMBRAL_CORTE_CADENA`), la compuerta corta la cadena: no se extraen aspectos ni
 se redacta borrador, y el corte queda en la traza.
 
+Entre 0.6 y 0.7 (`UMBRAL_PROBABILIDAD_AMBIGUA`) la cadena continúa, pero el
+borrador trata la reseña como una posible opinión mixta.
+
 **Registro.** Cada ejecución guarda `agente/trazas/<run_id>.jsonl` y la devuelve
-en la respuesta; el panel «Asistente» la muestra paso a paso.
+en la respuesta; el panel «Asistente» la muestra como línea de tiempo en
+«Cómo lo resolvió el agente».
+
+### Configuración del agente
+
+Las variables se leen del entorno de la terminal donde se inicia el agente
+(valores por defecto en `agente/config.py`; ejemplo en `agente/.env.example`):
+
+| Variable | Por defecto | Uso |
+|---|---|---|
+| `URL_SERVICIO_PREDICCION` | `http://127.0.0.1:8000` | API de predicción usada como herramienta |
+| `LLM_PROVEEDOR` | `ollama` | `ollama` (local) o `anthropic` (de pago) |
+| `OLLAMA_MODELO` | `qwen3:8b` | Modelo de lenguaje local |
+| `MAX_LLAMADAS_HERRAMIENTAS` | `4` | Tope de herramientas por ejecución |
+| `MAX_VUELTAS_LLM` | `4` | Tope de vueltas del bucle de tool use |
+| `UMBRAL_CONFIANZA_RUTA` | `0.6` | Por debajo, el router pide aclaración |
+| `UMBRAL_CORTE_CADENA` | `0.6` | Por debajo, la compuerta corta la cadena |
+| `UMBRAL_PROBABILIDAD_AMBIGUA` | `0.7` | Por debajo, la reseña se trata como mixta |
 
 ## Instalación en Windows
 
@@ -103,7 +123,21 @@ Abrir tres terminales PowerShell en la raíz. Mantenerlas abiertas:
 
 Abrir http://127.0.0.1:5173 (sección «Asistente»). API: http://127.0.0.1:8000/docs.
 Agente: http://127.0.0.1:8001/docs.
-Ctrl+C detiene cada servidor.
+Ctrl+C detiene cada servidor. Si la página no muestra los últimos cambios,
+recargar con Ctrl+F5.
+
+### Demostración en la web
+
+En la sección «Asistente», los botones de «Prueba un caso» cargan cada escenario:
+
+| Escenario | Qué se pega | Resultado esperado |
+|---|---|---|
+| Reseña válida | «Responder una reseña» | Sentimiento real, resumen, aspectos y borrador |
+| Otra ruta | «Resumir varias» o «Precisión del modelo» | Conteo por reseña o métricas reales |
+| Incompleta | «Falta la reseña» | El agente pide el texto |
+| Fuera de alcance | «Fuera de tema» | El agente rechaza la solicitud |
+| Servicio caído | Detener la terminal 1 y reenviar una reseña | Mensaje claro, sin inventar resultados |
+| Compuerta | Reseña mixta: «La ubicación era excelente, pero la habitación era pequeña y el desayuno no estaba incluido.» | Seguridad cercana a 52 %: el agente se detiene |
 
 Si PowerShell no permite ejecutar scripts, usar estos comandos sin modificar
 su política de ejecución:
@@ -148,8 +182,9 @@ no es la exactitud general del modelo.
 
 `.\iniciar.ps1 tests` ejecuta las pruebas de la API y las del agente
 (`agente/test_agente.py`). Las del agente usan un LLM simulado y el clasificador
-real en memoria: cubren los cinco escenarios del enunciado, el tope de llamadas,
-herramientas no permitidas, la validación y el formato de mensajes de Ollama.
+real en memoria: cubren los cinco escenarios del enunciado, la compuerta (corta
+y deja pasar), el tope de llamadas, herramientas no permitidas, la validación y
+el formato de mensajes de Ollama.
 No necesitan Ollama encendido.
 
 Casos reproducibles con el LLM real (requieren Ollama en ejecución):
@@ -184,7 +219,7 @@ src/nlp/              Preprocesamiento
 src/models/           Entrenamiento, pipeline y métricas
 api/                  FastAPI, validación y pruebas (servicio original)
 agente/               Agente IA: router, herramientas, cadena, trazas y servidor :8001
-frontend/             HTML, CSS y JavaScript modular
+frontend/             HTML, CSS (styles, assistant, refinamiento) y JavaScript modular
 docs/                 Integración y guía de demostración
 iniciar.ps1           Inicio y pruebas en Windows
 CONTRIBUCIONES.md      Responsabilidades y estado
