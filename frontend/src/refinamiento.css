@@ -68,3 +68,28 @@ footer>a:last-child{font-size:13px}
   .header .brand{font-size:19px}
   .hero .intro{text-shadow:0 1px 14px #0c1114}
 }
+
+/* Bordes más marcados y letra un poco más grande */
+body{font-size:17px}
+.input-card,.result-card,.assistant-card,.step-panel{border-width:2px;border-color:#ffffff33}
+.result-card,.assistant-card{border-color:#80e5cf66}
+.tabs,.examples button,.service-status li,.assistant-badge,.sample-badge,.prototype-label,.button.ghost{border-width:1.5px}
+.sentiment,.stat,.notice{border-width:1.5px}
+.draft{border:2px solid #d8cfbd}
+.assistant-head label,label{font-size:15px}
+#assistant-input,textarea{font-size:18px}
+.examples button{font-size:14px}
+.examples>span,.text-button,.form-message,.batch-help{font-size:15px}
+.input-meta{font-size:13px}
+.service-status li{font-size:13px}
+.assistant-answer,.draft-body,.notice{font-size:16px}
+.assistant-answer h4{font-size:13px}
+.sentiment-note,.stat span{font-size:13px}
+.assistant-trace{font-size:14px}
+.result-description{font-size:16px}
+.probability-legend,.result-footnote{font-size:14px}
+.section-heading>p{font-size:17px}
+.hero .intro{font-size:18px}
+.step small{font-size:14px}
+.metric-grid p,#step-body .original,#step-body p:last-child,.metrics-note{font-size:15px}
+.metric-grid article{border-top-width:2px}

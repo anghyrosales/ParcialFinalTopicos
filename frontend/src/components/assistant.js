@@ -141,7 +141,7 @@ async function comprobar() {
   try {
     const res = await fetch(`${AGENTE_URL}/agente/status`);
     const datos = await res.json();
-    marcar(clasificador, datos.servicio_prediccion.disponible ? 'ok' : 'error', datos.servicio_prediccion.disponible ? 'Clasificador' : 'Clasificador apagado');
+    marcar(clasificador, datos.servicio_prediccion.disponible ? 'ok' : 'error', datos.servicio_prediccion.disponible ? 'Agente Opinómetro' : 'Agente Opinómetro: clasificador apagado');
     if (datos.llm.proveedor === 'ollama') {
       if (!datos.llm.disponible) marcar(llm, 'error', 'Ollama apagado');
       else if (!datos.llm.modelo_descargado) marcar(llm, 'error', `Falta ${datos.llm.modelo}`);
