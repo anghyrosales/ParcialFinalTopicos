@@ -1,0 +1,70 @@
+/* Ajustes de legibilidad y orden: textos más grandes, mejor contraste y menos ruido visual.
+   Se carga al final para sobrescribir estilos.css sin reescribirlo. */
+:root{--muted:#b3c0c2;--line:#ffffff24}
+body{font-size:16px;line-height:1.6}
+
+/* Encabezado y portada */
+.header nav{font-size:14px;color:#d9dfde}
+.header-cta{font-size:14px}
+.hero .intro{font-size:17px;line-height:1.7;color:#d3dbda;max-width:460px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:13px}
+.hero-actions .button{margin-top:0}
+.button{font-size:14px}
+.button.ghost{background:transparent;color:var(--ink);border:1px solid #ffffff40}
+.button.ghost:hover{background:#ffffff10;border-color:var(--teal);color:var(--teal)}
+.hero-footer{justify-content:space-between;font-size:12px}
+.hero-footer a{font-size:13px}
+
+/* Encabezados de sección */
+.section{padding-top:80px;padding-bottom:80px}
+.eyebrow{font-size:12px;letter-spacing:1.8px}
+.section-heading{align-items:flex-end}
+.section-heading>p{font-size:16px;line-height:1.6;color:#c4cfd0;max-width:330px;text-align:right}
+
+/* Tarjetas de entrada */
+.input-card{padding:28px;border-radius:14px}
+label{font-size:14px;font-weight:600}
+textarea{font-size:17px;line-height:1.7}
+textarea::placeholder{color:#7d9095}
+.input-meta{font-size:12px;letter-spacing:.3px;color:#9fb0b3}
+.examples>span{font-size:13px;color:#c4cfd0}
+.examples button{font-size:13px;padding:8px 14px;color:#dfe5e4}
+.text-button{font-size:14px;color:#c4cfd0}
+.text-button:hover{color:var(--teal)}
+.form-message,.batch-help{font-size:14px;color:#c4cfd0}
+.form-message:empty{display:none}
+.tab{font-size:14px}
+.tab span{font-size:12px}
+.prototype-label{font-size:12px;letter-spacing:.3px;color:var(--teal);border:1px solid #80e5cf44;border-radius:20px;padding:5px 12px}
+
+/* Tarjeta de resultado del analizador */
+.card-top{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:#b9d2ca}
+.sample-badge{font-size:12px;text-transform:none}
+.result-description{font-size:15px;color:#c8d8d2}
+.probability-legend{font-size:13px}
+.result-footnote{font-size:13px;color:#a9bfb6;max-width:none}
+.result-footnote:empty{display:none}
+
+/* Laboratorio y métricas */
+.step>div{font-size:18px}
+.step small{font-size:13px;color:#a4b5b5}
+.step>span{font-size:12px}
+.step-panel .card-top,.lab-controls{font-size:12px}
+#step-body .original,#step-body p:last-child{font-size:14px}
+.metric-label{font-size:12px}
+.metric-grid p{font-size:14px}
+.metrics-note{font-size:13px;color:#a9b9bb}
+
+/* Cierre y pie */
+.closing-description{font-size:16px}
+footer>span{font-size:12px;letter-spacing:.3px;color:#93a5a6}
+footer>a:last-child{font-size:13px}
+
+@media(max-width:650px){
+  .section-heading{flex-direction:column;align-items:flex-start}
+  .section-heading>p{text-align:left}
+  .hero .intro{font-size:16px}
+  .header nav{font-size:11px;gap:10px;flex-wrap:nowrap;white-space:nowrap}
+  .header .brand{font-size:19px}
+  .hero .intro{text-shadow:0 1px 14px #0c1114}
+}

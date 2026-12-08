@@ -30,7 +30,7 @@ document.querySelectorAll('[data-example]').forEach((button) => button.addEventL
 }));
 $('#clear').addEventListener('click', () => {
   requestVersion++; lastText = ''; review.value = ''; $('#batch').value = ''; updateCounter();
-  resetResult(); resetLaboratory(); resetBatch(); $('#form-message').textContent = 'Texto borrado. Puedes comenzar un nuevo análisis.'; (mode === 'batch' ? $('#batch') : review).focus();
+  resetResult(); resetLaboratory(); resetBatch(); $('#form-message').textContent = ''; (mode === 'batch' ? $('#batch') : review).focus();
 });
 for (const tabMode of ['single', 'batch']) {
   $(`#${tabMode}-tab`).addEventListener('click', () => {
@@ -83,20 +83,20 @@ $('#preview').addEventListener('click', async () => {
       $('#form-message').textContent = JSON.stringify(batchTexts()) !== JSON.stringify(texts)
         ? 'El lote cambió. Los resultados corresponden al último lote enviado.'
         : `Lote completado: ${response.total} reseñas. Selecciona Explorar para ver el detalle de una reseña.`;
-      $('#service-state').textContent = response.resultados.every((result) => result.modo === 'real') ? 'MODELO REAL · API CONECTADA' : 'ATENCIÓN · MODO SIMULADO';
+      $('#service-state').textContent = response.resultados.every((result) => result.modo === 'real') ? 'API conectada' : 'Modo simulado';
       return;
     }
     const data = response;
     renderResult(data); setLaboratory(data); markLaboratoryEdited(review.value); lastText = texto;
     $('#form-message').textContent = review.value.trim() !== texto
       ? 'Resultado del texto enviado. Has editado la reseña; vuelve a analizar para actualizarlo.'
-      : data.modo === 'real' ? 'Análisis completado con el modelo real. Explora el recorrido de tus palabras en el laboratorio inferior.'
+      : data.modo === 'real' ? 'Listo. Más abajo puedes ver cómo se procesó el texto.'
       : 'Modo simulado: respuesta fija de prueba. El modelo entrenado no está cargado.';
-    $('#service-state').textContent = data.modo === 'real' ? 'MODELO REAL · API CONECTADA' : 'ATENCIÓN · MODO SIMULADO';
+    $('#service-state').textContent = data.modo === 'real' ? 'API conectada' : 'Modo simulado';
   } catch (error) {
     if (version === requestVersion) {
       $('#form-message').textContent = error.message;
-      $('#service-state').textContent = 'ANÁLISIS NO DISPONIBLE · REINTENTA';
+      $('#service-state').textContent = 'Análisis no disponible';
     }
   } finally {
     busy = false; $('.result-card').setAttribute('aria-busy', 'false');
@@ -123,8 +123,8 @@ resetResult();
 $('#preview').textContent = 'Analizar reseña ↗';
 $('.prototype-label').id = 'service-state';
 $('#service-state').setAttribute('role', 'status');
-$('#service-state').textContent = 'COMPROBANDO CONEXIÓN CON LA API…';
-$('#form-message').textContent = 'Tu texto se envía al backend local para obtener la predicción.';
+$('#service-state').textContent = 'Conectando…';
+$('#form-message').textContent = '';
 review.setAttribute('aria-describedby', 'form-message');
 $('#batch').setAttribute('aria-describedby', 'batch-count form-message');
 for (const input of [review, $('#batch')]) input.addEventListener('keydown', (event) => {
@@ -133,5 +133,5 @@ for (const input of [review, $('#batch')]) input.addEventListener('keydown', (ev
   }
 });
 getStatus().then((data) => {
-  $('#service-state').textContent = data.modo === 'real' ? 'MODELO REAL · API CONECTADA' : 'ATENCIÓN · MODO SIMULADO';
-}).catch(() => { $('#service-state').textContent = 'API DESCONECTADA · INICIA FASTAPI EN :8000'; });
+  $('#service-state').textContent = data.modo === 'real' ? 'API conectada' : 'Modo simulado';
+}).catch(() => { $('#service-state').textContent = 'API desconectada (puerto 8000)'; });

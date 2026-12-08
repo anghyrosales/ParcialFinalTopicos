@@ -5,14 +5,14 @@ export function resetResult() {
   $('.result-card').setAttribute('aria-busy', 'false');
   $('.sample-badge').textContent = 'Sin analizar';
   $('#result-title').textContent = 'Tu opinión empieza aquí.';
-  $('.result-description').textContent = 'Escribe una reseña y pulsa Analizar reseña para conocer el resultado.';
+  $('.result-description').textContent = 'Escribe o elige una reseña y pulsa Analizar.';
   $('.result-symbol').textContent = '✧';
   $('.result-value > span').textContent = 'Esperando una reseña';
   $('.result-value strong').replaceChildren(document.createTextNode('—'));
   $('.probability-track > span').style.width = '0%';
   $('.probability-legend span:first-child').textContent = 'Positivo —';
   $('.probability-legend span:last-child').textContent = 'Negativo —';
-  $('.result-footnote').textContent = 'La probabilidad estima una clase; no mide la intensidad de la emoción.';
+  $('.result-footnote').textContent = '';
 }
 export function renderResult(data) {
   const positive = data.sentimiento === 'Positivo';
@@ -30,6 +30,6 @@ export function renderResult(data) {
   $('.probability-legend span:first-child').textContent = `Positivo ${percent(data.probabilidades.Positivo)} %`;
   $('.probability-legend span:last-child').textContent = `Negativo ${percent(data.probabilidades.Negativo)} %`;
   $('.result-footnote').textContent = data.modo === 'real'
-    ? `Texto analizado: «${data.pasos.texto_original}». Probabilidad estimada, no garantía de acierto.`
+    ? 'La probabilidad indica qué tan seguro está el modelo, no la intensidad de la emoción.'
     : `Texto enviado: «${data.pasos.texto_original}». Porcentajes fijos de demostración, sin inferencia del modelo.`;
 }
