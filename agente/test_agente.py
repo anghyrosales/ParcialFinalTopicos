@@ -134,6 +134,33 @@ def test_caso3b_confianza_baja_se_convierte_en_pregunta(servicio_real, tmp_path)
 
 
 # Caso 4: fuera de alcance
+# Prompt chaining: la compuerta corta la cadena si el clasificador tiene poca seguridad
+def test_compuerta_corta_la_cadena_con_poca_seguridad(servicio_real, tmp_path, monkeypatch):
+    import agente.agente as modulo_agente
+    monkeypatch.setattr(modulo_agente, 'UMBRAL_CORTE_CADENA', 0.999)  # ninguna probabilidad real llega a 0.999
+    llm = LLMSimulado(ruta('resena', [RESENA_NEG]), [[('clasificar_resena', {'texto': RESENA_NEG})]])
+    salida = crear(llm, servicio_real, tmp_path).atender(f'Respóndele a este huésped: {RESENA_NEG}')
+    assert salida['estado'] == 'cortado_por_compuerta' and salida['ruta'] == 'resena'
+    assert salida['resultado']['cortado'] is True
+    assert salida['resultado']['probabilidad'] == api_main.clasificar(RESENA_NEG)['probabilidad']
+    assert 'Detuve el proceso' in salida['respuesta']
+    # Los eslabones 2 y 3 no se ejecutan
+    assert 'sentimiento_eslabon2' not in llm.recibido and 'eslabon3' not in llm.recibido
+    assert tipos(salida) == ['inicio', 'ruta', 'decision_llm', 'herramienta', 'decision_llm', 'compuerta', 'fin']
+    compuerta = next(e for e in salida['traza'] if e['tipo'] == 'compuerta')
+    assert compuerta['continuar'] is False and 'umbral de corte' in compuerta['detalle']
+
+
+def test_compuerta_deja_pasar_con_seguridad_suficiente(servicio_real, tmp_path, monkeypatch):
+    import agente.agente as modulo_agente
+    monkeypatch.setattr(modulo_agente, 'UMBRAL_CORTE_CADENA', 0.5)
+    llm = LLMSimulado(ruta('resena', [RESENA_NEG]), [[('clasificar_resena', {'texto': RESENA_NEG})]])
+    salida = crear(llm, servicio_real, tmp_path).atender(f'Respóndele a este huésped: {RESENA_NEG}')
+    assert salida['estado'] == 'completado'
+    compuerta = next(e for e in salida['traza'] if e['tipo'] == 'compuerta')
+    assert compuerta['continuar'] is True
+
+
 def test_caso4_fuera_de_alcance(servicio_real, tmp_path):
     llm = LLMSimulado(ruta('fuera_de_alcance'))
     salida = crear(llm, servicio_real, tmp_path).atender('Escríbeme un poema sobre la luna')

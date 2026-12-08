@@ -21,7 +21,7 @@ solicitud no es de su dominio, la rechaza.
 ```text
 mensaje ─► validación ─► ROUTER (LLM rápido, salida estructurada)
                            ├─ resena ─► especialista ─tool use─► clasificar_resena ─► API :8000 /predict
-                           │              └─► compuerta (prob < 0.6 = ambigua) ─► LLM: aspectos ─► LLM: borrador
+                           │              └─► compuerta (prob < 0.6 = CORTE) ─► LLM: aspectos ─► LLM: borrador
                            ├─ lote ───► especialista ─tool use─► clasificar_lote ──► API :8000 /predict/lote
                            ├─ metricas ► especialista ─tool use─► consultar_metricas ► API :8000 /metrics
                            ├─ falta_informacion ─► pregunta al usuario
@@ -39,6 +39,9 @@ mensaje ─► validación ─► ROUTER (LLM rápido, salida estructurada)
 herramientas se validan con las mismas reglas que la API; cada ruta solo ve sus
 herramientas; como máximo 4 llamadas a herramientas y 4 vueltas del LLM por
 ejecución. Con confianza del router menor que 0.6 el agente pide aclaración.
+En la ruta «resena», si la probabilidad del clasificador es menor que 0.6
+(`UMBRAL_CORTE_CADENA`), la compuerta corta la cadena: no se extraen aspectos ni
+se redacta borrador, y el corte queda en la traza.
 
 **Registro.** Cada ejecución guarda `agente/trazas/<run_id>.jsonl` y la devuelve
 en la respuesta; el panel «Asistente» la muestra paso a paso.

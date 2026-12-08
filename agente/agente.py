@@ -4,9 +4,10 @@ Patrones agénticos:
   1. Router y especialistas: un LLM rápido clasifica la intención y elige el flujo.
   2. Tool use: los especialistas piden herramientas que llaman al servicio de predicción real.
   3. Prompt chaining (ruta «resena»): clasificador -> compuerta -> aspectos -> borrador de respuesta.
+     La compuerta corta la cadena si la probabilidad del clasificador es menor que UMBRAL_CORTE_CADENA.
 """
 from agente.config import (DIR_TRAZAS, MAX_CARACTERES_MENSAJE, MAX_VUELTAS_LLM, UMBRAL_CONFIANZA_RUTA,
-                           UMBRAL_PROBABILIDAD_AMBIGUA)
+                           UMBRAL_CORTE_CADENA, UMBRAL_PROBABILIDAD_AMBIGUA)
 from agente.herramientas import (ClienteServicio, ErrorServicio, LimiteHerramientas, RegistroHerramientas,
                                  crear_herramientas)
 from agente.llm import LLMError
@@ -163,9 +164,22 @@ class AgenteResenas:
             if clasificacion is None:
                 raise ValueError('No se pudo clasificar la reseña.')
         sentimiento, probabilidad = clasificacion['sentimiento'], clasificacion['probabilidad']
+        # Compuerta: con poca seguridad del clasificador la cadena se detiene; no se redacta sobre una etiqueta dudosa
+        if probabilidad < UMBRAL_CORTE_CADENA:
+            motivo = (f'probabilidad {probabilidad:.3f} < umbral de corte {UMBRAL_CORTE_CADENA}: '
+                      'no se extraen aspectos ni se redacta borrador')
+            traza.registrar('compuerta', nombre='seguridad_del_clasificador', continuar=False, detalle=motivo)
+            respuesta = (f'Sentimiento según el modelo: {sentimiento} ({probabilidad:.1%}).\n'
+                         f'Detuve el proceso: la seguridad del clasificador es menor que el mínimo exigido '
+                         f'({UMBRAL_CORTE_CADENA:.0%}), así que no redacté una respuesta para no contestar al huésped '
+                         'con un tono equivocado. Revisa la reseña manualmente o envíala con más detalle.')
+            return {'estado': 'cortado_por_compuerta', 'respuesta': respuesta, 'resultado': {
+                'sentimiento': sentimiento, 'probabilidad': probabilidad, 'modo_modelo': clasificacion.get('modo'),
+                'cortado': True, 'motivo_corte': motivo, 'umbral_corte': UMBRAL_CORTE_CADENA}}
         ambigua = probabilidad < UMBRAL_PROBABILIDAD_AMBIGUA
         traza.registrar('compuerta', nombre='seguridad_del_clasificador', continuar=True, ambigua=ambigua,
-                        detalle=f'probabilidad {probabilidad:.3f} vs umbral {UMBRAL_PROBABILIDAD_AMBIGUA}')
+                        detalle=f'probabilidad {probabilidad:.3f} >= umbral de corte {UMBRAL_CORTE_CADENA}'
+                                f' (ambigua si < {UMBRAL_PROBABILIDAD_AMBIGUA})')
         # Eslabón 2: aspectos mencionados, usando la etiqueta del clasificador como entrada
         aspectos = self.llm.extraer_aspectos(resena, sentimiento)
         traza.registrar('eslabon', nombre='extraer_aspectos', salida=aspectos.model_dump())

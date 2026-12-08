@@ -21,7 +21,10 @@ MAX_CARACTERES_MENSAJE = int(os.getenv('MAX_CARACTERES_MENSAJE', '6000'))
 MAX_LLAMADAS_HERRAMIENTAS = int(os.getenv('MAX_LLAMADAS_HERRAMIENTAS', '4'))
 MAX_VUELTAS_LLM = int(os.getenv('MAX_VUELTAS_LLM', '4'))
 UMBRAL_CONFIANZA_RUTA = float(os.getenv('UMBRAL_CONFIANZA_RUTA', '0.6'))
-UMBRAL_PROBABILIDAD_AMBIGUA = float(os.getenv('UMBRAL_PROBABILIDAD_AMBIGUA', '0.6'))
+# Compuerta del prompt chaining: con probabilidad del clasificador menor que este umbral, la cadena se corta
+UMBRAL_CORTE_CADENA = float(os.getenv('UMBRAL_CORTE_CADENA', '0.6'))
+# Entre el umbral de corte y este, la cadena sigue pero la reseña se trata como posible opinión mixta
+UMBRAL_PROBABILIDAD_AMBIGUA = float(os.getenv('UMBRAL_PROBABILIDAD_AMBIGUA', '0.7'))
 
 # Carpeta donde se guarda una traza JSONL por ejecución
 DIR_TRAZAS = os.getenv('DIR_TRAZAS', os.path.join(BASE_DIR, 'agente', 'trazas'))
